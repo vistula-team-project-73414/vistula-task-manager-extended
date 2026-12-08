@@ -8,10 +8,10 @@ async function loadConfig() {
 
 function getHeaders() {
     return {
-        "apikey": config.supabasePublishableKey,
-        "Authorization": `Bearer ${config.supabasePublishableKey}`,
+        apikey: config.supabasePublishableKey,
+        Authorization: `Bearer ${config.supabasePublishableKey}`,
         "Content-Type": "application/json",
-        "Prefer": "return=representation"
+        Prefer: "return=representation"
     };
 }
 
@@ -33,17 +33,24 @@ async function loadCategories() {
 
     taskCategory.innerHTML = "";
     filterCategory.innerHTML =
-        `<option value="">All Categories</option>`;
+        '<option value="">All Categories</option>';
 
     categories.forEach(category => {
-        const option1 = document.createElement("option");
+
+        const option1 =
+            document.createElement("option");
+
         option1.value = category.id;
         option1.textContent = category.name;
+
         taskCategory.appendChild(option1);
 
-        const option2 = document.createElement("option");
+        const option2 =
+            document.createElement("option");
+
         option2.value = category.id;
         option2.textContent = category.name;
+
         filterCategory.appendChild(option2);
     });
 }
@@ -51,37 +58,15 @@ async function loadCategories() {
 async function loadTasks() {
 
     let url =
-        `${config.supabaseUrl}/rest/v1/tasks?select=*,categories(name)`;
+        `${config.supabaseUrl}/rest/v1/tasks?select=*`;
 
-    const categoryFilter =
-        document.getElementById("filter-category").value;
+    const response =
+        await fetch(url, {
+            headers: getHeaders()
+        });
 
-    const statusFilter =
-        document.getElementById("filter-status").value;
-
-    const filters = [];
-
-    if (categoryFilter) {
-        filters.push(`category_id=eq.${categoryFilter}`);
-    }
-
-    if (statusFilter === "completed") {
-        filters.push(`completed=eq.true`);
-    }
-
-    if (statusFilter === "incomplete") {
-        filters.push(`completed=eq.false`);
-    }
-
-    if (filters.length > 0) {
-        url += "&" + filters.join("&");
-    }
-
-    const response = await fetch(url, {
-        headers: getHeaders()
-    });
-
-    const tasks = await response.json();
+    const tasks =
+        await response.json();
 
     const taskList =
         document.getElementById("task-list");
@@ -90,7 +75,8 @@ async function loadTasks() {
 
     tasks.forEach(task => {
 
-        const item = document.createElement("div");
+        const item =
+            document.createElement("div");
 
         item.className = "task-item";
 
@@ -101,14 +87,12 @@ async function loadTasks() {
 
             <p>
                 Status:
-                ${task.completed
-                    ? "Completed"
-                    : "Incomplete"}
+                ${task.completed ? "Completed" : "Incomplete"}
             </p>
 
             <p>
-                Category:
-                ${task.categories?.name || "None"}
+                Category ID:
+                ${task.category_id || "None"}
             </p>
 
             <button class="edit-btn">
@@ -159,14 +143,12 @@ async function createTask(
         {
             method: "POST",
             headers: getHeaders(),
-            body: JSON.stringify([
-                {
-                    title,
-                    description,
-                    category_id: Number(categoryId),
-                    completed: false
-                }
-            ])
+            body: JSON.stringify([{
+                title,
+                description,
+                completed: false,
+                category_id: Number(categoryId)
+            }])
         }
     );
 }
@@ -228,11 +210,13 @@ function editTask(task) {
 
     document.getElementById(
         "task-description"
-    ).value = task.description || "";
+    ).value =
+        task.description || "";
 
     document.getElementById(
         "task-category"
-    ).value = task.category_id;
+    ).value =
+        task.category_id;
 
     editingTaskId = task.id;
 }
@@ -287,26 +271,10 @@ document
         }
     );
 
-document
-    .getElementById("filter-category")
-    .addEventListener(
-        "change",
-        loadTasks
-    );
-
-document
-    .getElementById("filter-status")
-    .addEventListener(
-        "change",
-        loadTasks
-    );
-
 (async () => {
 
     await loadConfig();
-
     await loadCategories();
-
     await loadTasks();
 
 })();

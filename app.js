@@ -15,58 +15,145 @@ function getHeaders() {
     };
 }
 
-async function loadTasks() {
-    try {
-        const response = await fetch(
-            `${config.supabaseUrl}/rest/v1/tasks?select=*`,
-            {
-                headers: getHeaders()
-            }
-        );
+async function loadCategories() {
+    const response = await fetch(
+        `${config.supabaseUrl}/rest/v1/categories?select=*`,
+        {
+            headers: getHeaders()
+        }
+    );
 
-        const tasks = await response.json();
+    const categories = await response.json();
 
-        const taskList = document.getElementById("task-list");
-        taskList.innerHTML = "";
+    const taskCategory =
+        document.getElementById("task-category");
 
-        tasks.forEach(task => {
-            const item = document.createElement("div");
+    const filterCategory =
+        document.getElementById("filter-category");
 
-            item.className = "task-item";
-            item.setAttribute("data-id", task.id);
+    taskCategory.innerHTML = "";
+    filterCategory.innerHTML =
+        `<option value="">All Categories</option>`;
 
-            item.innerHTML = `
-                <h3 class="task-title">${task.title}</h3>
-                <p class="task-description">${task.description || ""}</p>
-                <p class="task-status">
-                    ${task.completed ? "Completed" : "Incomplete"}
-                </p>
+    categories.forEach(category => {
+        const option1 = document.createElement("option");
+        option1.value = category.id;
+        option1.textContent = category.name;
+        taskCategory.appendChild(option1);
 
-                <button class="edit-task">Edit</button>
-                <button class="toggle-task">
-                    ${task.completed ? "Mark Incomplete" : "Mark Complete"}
-                </button>
-                <button class="delete-task">Delete</button>
-            `;
-
-            item.querySelector(".edit-task")
-                .addEventListener("click", () => editTask(task));
-
-            item.querySelector(".toggle-task")
-                .addEventListener("click", () => toggleTask(task));
-
-            item.querySelector(".delete-task")
-                .addEventListener("click", () => deleteTask(task.id));
-
-            taskList.appendChild(item);
-        });
-    } catch (error) {
-        document.getElementById("status-message").textContent =
-            "Failed to load tasks.";
-    }
+        const option2 = document.createElement("option");
+        option2.value = category.id;
+        option2.textContent = category.name;
+        filterCategory.appendChild(option2);
+    });
 }
 
-async function createTask(title, description) {
+async function loadTasks() {
+
+    let url =
+        `${config.supabaseUrl}/rest/v1/tasks?select=*,categories(name)`;
+
+    const categoryFilter =
+        document.getElementById("filter-category").value;
+
+    const statusFilter =
+        document.getElementById("filter-status").value;
+
+    const filters = [];
+
+    if (categoryFilter) {
+        filters.push(`category_id=eq.${categoryFilter}`);
+    }
+
+    if (statusFilter === "completed") {
+        filters.push(`completed=eq.true`);
+    }
+
+    if (statusFilter === "incomplete") {
+        filters.push(`completed=eq.false`);
+    }
+
+    if (filters.length > 0) {
+        url += "&" + filters.join("&");
+    }
+
+    const response = await fetch(url, {
+        headers: getHeaders()
+    });
+
+    const tasks = await response.json();
+
+    const taskList =
+        document.getElementById("task-list");
+
+    taskList.innerHTML = "";
+
+    tasks.forEach(task => {
+
+        const item = document.createElement("div");
+
+        item.className = "task-item";
+
+        item.innerHTML = `
+            <h3>${task.title}</h3>
+
+            <p>${task.description || ""}</p>
+
+            <p>
+                Status:
+                ${task.completed
+                    ? "Completed"
+                    : "Incomplete"}
+            </p>
+
+            <p>
+                Category:
+                ${task.categories?.name || "None"}
+            </p>
+
+            <button class="edit-btn">
+                Edit
+            </button>
+
+            <button class="toggle-btn">
+                ${task.completed
+                    ? "Mark Incomplete"
+                    : "Mark Complete"}
+            </button>
+
+            <button class="delete-btn">
+                Delete
+            </button>
+        `;
+
+        item.querySelector(".edit-btn")
+            .addEventListener(
+                "click",
+                () => editTask(task)
+            );
+
+        item.querySelector(".toggle-btn")
+            .addEventListener(
+                "click",
+                () => toggleTask(task)
+            );
+
+        item.querySelector(".delete-btn")
+            .addEventListener(
+                "click",
+                () => deleteTask(task.id)
+            );
+
+        taskList.appendChild(item);
+    });
+}
+
+async function createTask(
+    title,
+    description,
+    categoryId
+) {
+
     await fetch(
         `${config.supabaseUrl}/rest/v1/tasks`,
         {
@@ -76,6 +163,7 @@ async function createTask(title, description) {
                 {
                     title,
                     description,
+                    category_id: Number(categoryId),
                     completed: false
                 }
             ])
@@ -83,7 +171,14 @@ async function createTask(title, description) {
     );
 }
 
-async function updateTask(id, title, description, completed) {
+async function updateTask(
+    id,
+    title,
+    description,
+    completed,
+    categoryId
+) {
+
     await fetch(
         `${config.supabaseUrl}/rest/v1/tasks?id=eq.${id}`,
         {
@@ -92,13 +187,28 @@ async function updateTask(id, title, description, completed) {
             body: JSON.stringify({
                 title,
                 description,
-                completed
+                completed,
+                category_id: Number(categoryId)
             })
         }
     );
 }
 
+async function toggleTask(task) {
+
+    await updateTask(
+        task.id,
+        task.title,
+        task.description,
+        !task.completed,
+        task.category_id
+    );
+
+    loadTasks();
+}
+
 async function deleteTask(id) {
+
     await fetch(
         `${config.supabaseUrl}/rest/v1/tasks?id=eq.${id}`,
         {
@@ -111,54 +221,92 @@ async function deleteTask(id) {
 }
 
 function editTask(task) {
-    document.getElementById("task-title").value = task.title;
-    document.getElementById("task-description").value =
-        task.description || "";
+
+    document.getElementById(
+        "task-title"
+    ).value = task.title;
+
+    document.getElementById(
+        "task-description"
+    ).value = task.description || "";
+
+    document.getElementById(
+        "task-category"
+    ).value = task.category_id;
 
     editingTaskId = task.id;
 }
 
-async function toggleTask(task) {
-    await updateTask(
-        task.id,
-        task.title,
-        task.description,
-        !task.completed
-    );
-
-    loadTasks();
-}
-
 document
     .getElementById("task-form")
-    .addEventListener("submit", async e => {
-        e.preventDefault();
+    .addEventListener(
+        "submit",
+        async (e) => {
 
-        const title =
-            document.getElementById("task-title").value;
+            e.preventDefault();
 
-        const description =
-            document.getElementById("task-description").value;
+            const title =
+                document.getElementById(
+                    "task-title"
+                ).value;
 
-        if (editingTaskId) {
-            await updateTask(
-                editingTaskId,
-                title,
-                description,
-                false
-            );
+            const description =
+                document.getElementById(
+                    "task-description"
+                ).value;
 
-            editingTaskId = null;
-        } else {
-            await createTask(title, description);
+            const categoryId =
+                document.getElementById(
+                    "task-category"
+                ).value;
+
+            if (editingTaskId) {
+
+                await updateTask(
+                    editingTaskId,
+                    title,
+                    description,
+                    false,
+                    categoryId
+                );
+
+                editingTaskId = null;
+
+            } else {
+
+                await createTask(
+                    title,
+                    description,
+                    categoryId
+                );
+            }
+
+            e.target.reset();
+
+            loadTasks();
         }
+    );
 
-        e.target.reset();
+document
+    .getElementById("filter-category")
+    .addEventListener(
+        "change",
+        loadTasks
+    );
 
-        loadTasks();
-    });
+document
+    .getElementById("filter-status")
+    .addEventListener(
+        "change",
+        loadTasks
+    );
 
 (async () => {
+
     await loadConfig();
+
+    await loadCategories();
+
     await loadTasks();
+
 })();

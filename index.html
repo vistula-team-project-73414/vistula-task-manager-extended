@@ -3,15 +3,72 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Task Manager</title>
+    <title>Task Manager Extended</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        form {
+            margin-bottom: 20px;
+        }
+
+        input,
+        select,
+        button {
+            padding: 10px;
+            margin: 5px;
+        }
+
+        .task-item {
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+        }
+
+        .filters {
+            margin: 20px 0;
+        }
+
+        .navigation {
+            margin: 20px 0;
+        }
+
+    </style>
+
 </head>
 <body>
 
     <h1>Task Manager</h1>
 
-    <p id="student-id">73414</p>
+    <p><strong>Student ID:</strong> 73414</p>
+
+    <div class="navigation">
+
+        <a href="statistics.html">
+            View Statistics
+        </a>
+
+        |
+
+        <a href="contribution.html">
+            Team Contribution
+        </a>
+
+    </div>
 
     <form id="task-form">
+
         <input
             type="text"
             id="task-title"
@@ -25,20 +82,49 @@
             placeholder="Task description"
         >
 
-        <button id="task-submit" type="submit">
+        <select id="task-category">
+            <option value="">
+                Select Category
+            </option>
+        </select>
+
+        <button type="submit">
             Save Task
         </button>
+
     </form>
+
+    <div class="filters">
+
+        <h3>Filters</h3>
+
+        <select id="filter-category">
+            <option value="">
+                All Categories
+            </option>
+        </select>
+
+        <select id="filter-status">
+            <option value="">
+                All Tasks
+            </option>
+
+            <option value="completed">
+                Completed
+            </option>
+
+            <option value="incomplete">
+                Incomplete
+            </option>
+        </select>
+
+    </div>
 
     <div id="status-message"></div>
 
-    <div id="task-list"></div>
+    <hr>
 
-    <p>
-        <a id="contribution-link" href="contribution.html">
-            Team Contribution
-        </a>
-    </p>
+    <div id="task-list"></div>
 
     <script src="app.js"></script>
 

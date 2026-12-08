@@ -1,1 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Statistics</title>
 
+    <style>
+        body{
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+        .card{
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        button{
+            padding:10px;
+            cursor:pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Task Statistics</h1>
+
+    <p><strong>Student ID:</strong> 73198</p>
+
+    <div class="card">
+        <p>Total Tasks:
+            <span id="totalTasks">0</span>
+        </p>
+
+        <p>Completed Tasks:
+            <span id="completedTasks">0</span>
+        </p>
+
+        <p>Incomplete Tasks:
+            <span id="incompleteTasks">0</span>
+        </p>
+
+        <p>Completion Percentage:
+            <span id="completionPercentage">0%</span>
+        </p>
+    </div>
+
+    <div class="card">
+        <h3>Tasks Per Category</h3>
+        <ul id="categoryStats"></ul>
+    </div>
+
+    <button onclick="loadStatistics()">
+        Refresh Statistics
+    </button>
+
+<script>
+
+let config;
+
+async function loadConfig() {
+    const response = await fetch("config.json");
+    config = await response.json();
+}
+
+function getHeaders() {
+    return {
+        "apikey": config.supabasePublishableKey,
+        "Authorization": `Bearer ${config.supabasePublishableKey}`
+    };
+}
+
+async function loadStatistics() {
+
+    const tasksResponse =
+        await fetch(
+            `${config.supabaseUrl}/rest/v1/tasks?select=*`,
+            {
+                headers: getHeaders()
+            }
+        );
+
+    const categoriesResponse =
+        await fetch(
+            `${config.supabaseUrl}/rest/v1/categories?select=*`,
+            {
+                headers: getHeaders()
+            }
+        );
+
+    const tasks =
+        await tasksResponse.json();
+
+    const categories =
+        await categoriesResponse.json();
+
+    const totalTasks =
+        tasks.length;
+
+    const completedTasks =
+        tasks.filter(
+            task => task.completed
+        ).length;
+
+    const incompleteTasks =
+        totalTasks - completedTasks;
+
+    const percentage =
+        totalTasks === 0
+            ? 0
+            : (
+                completedTasks /
+                totalTasks *
+                100
+            ).toFixed(1);
+
+    document.getElementById(
+        "totalTasks"
+    ).textContent =
+        totalTasks;
+
+    document.getElementById(
+        "completedTasks"
+    ).textContent =
+        completedTasks;
+
+    document.getElementById(
+        "incompleteTasks"
+    ).textContent =
+        incompleteTasks;
+
+    document.getElementById(
+        "completionPercentage"
+    ).textContent =
+        percentage + "%";
+
+    const categoryList =
+        document.getElementById(
+            "categoryStats"
+        );
+
+    categoryList.innerHTML = "";
+
+    categories.forEach(category => {
+
+        const count =
+            tasks.filter(
+                task =>
+                    task.category_id === category.id
+            ).length;
+
+        const li =
+            document.createElement("li");
+
+        li.textContent =
+            `${category.name}: ${count}`;
+
+        categoryList.appendChild(li);
+    });
+
+}
+
+(async () => {
+
+    await loadConfig();
+
+    await loadStatistics();
+
+})();
+
+</script>
+
+</body>
+</html>
